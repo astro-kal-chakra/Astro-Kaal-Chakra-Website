@@ -8,6 +8,7 @@ import { ThemeInitScript } from "@/providers/ThemeInitScript";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
 import { GoogleTranslate } from "@/features/translate/components/GoogleTranslate";
+import { MetaPixel } from "@/components/analytics/MetaPixel";
 import "../globals.css";
 
 const inter = Inter( { subsets: [ "latin" ], variable: "--font-inter", display: "swap" } );
@@ -105,6 +106,7 @@ export default async function RootLayout( { children, params } ) {
           {children}
         </AppProviders>
         <GoogleTranslate />
+        <MetaPixel />
         <JsonLd data={[ organizationJsonLd(), websiteJsonLd() ]} />
       </body>
     </html>
