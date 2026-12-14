@@ -78,12 +78,12 @@ export default async function HomePage({ params }) {
     liveService.list(lang, { revalidate: 15 }).catch(() => ({ live: [] })),
     contentService.getSiteConfig(),
     contentService.getMeta().catch(() => null),
-    contentService.getRecentReviews(20).catch(() => []),
+    contentService.getRecentReviews(40).catch(() => []),
     contentService.getFaqs(lang).catch(() => ({})),
     astroToolsService.getPanchang({ date: isoDateIn(new Date()), place: DELHI }).catch(() => null),
   ]);
   const faqs = homeFaqs(faqGroups);
-  const homeReviews = distinctReviews(reviews);
+  const homeReviews = distinctReviews(reviews, 12); // more than 2 scroll as an endless strip
   const topAstrologers = [...topRes.items].sort(byCredibility);
 
   return (

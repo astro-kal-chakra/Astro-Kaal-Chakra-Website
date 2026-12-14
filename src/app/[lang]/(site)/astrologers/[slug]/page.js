@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { BadgeCheck, Briefcase, Crown, Gift, Languages, Lock, Star, Timer, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Briefcase, Crown, Gift, Languages, Lock, Star, Timer, Users } from "lucide-react";
 import { LocaleLink } from "@/components/ui/LocaleLink";
 import { routes } from "@/config/routes";
 import { astrologerService } from "@/lib/api/services/astrologer.service";
@@ -16,10 +16,13 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { AstrologerLiveRow } from "@/features/astrologers/components/AstrologerLiveRow";
 import { AstrologerProfileLive } from "@/features/astrologers/components/AstrologerProfileLive";
 import { ReviewCard } from "@/features/home/components/InfoSections";
-import { MoreReviews } from "@/features/astrologers/components/MoreReviews";
+import { ButtonLink } from "@/components/ui/Button";
 import { RemedyProfileCard } from "@/features/remedies/components/RemedyProfileCard";
 import { AstrologerReportCard } from "@/features/report-requests/components/AstrologerReportCard";
 import { categoryLabel, label as t } from "@/lib/labels";
+
+/** Reviews on the profile; the rest are on the astrologer's reviews page. */
+const PROFILE_REVIEWS = 4;
 
 export async function generateStaticParams() {
   const slugs = await astrologerService.listSlugs();
@@ -142,11 +145,18 @@ export default async function AstrologerProfilePage({ params }) {
             </h2>
             {reviews.items.length === 0 && <p className="text-sm text-muted">No reviews yet.</p>}
             <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {reviews.items.map((r) => (
+              {reviews.items.slice(0, PROFILE_REVIEWS).map((r) => (
                 <ReviewCard key={r.id} review={r} locale={lang} astrologerName={a.name} />
               ))}
-              <MoreReviews astrologerId={astrologer.id} astrologerName={a.name} hasMore={reviews.hasMore ?? reviews.items.length < reviews.total} locale={lang} />
             </ul>
+            {(reviews.total ?? reviews.items.length) > PROFILE_REVIEWS && (
+              <div className="mt-4 flex justify-center">
+                <ButtonLink href={routes.astrologerReviews(a.slug)} variant="outline">
+                  {`View all ${formatCompact(reviews.total ?? reviews.items.length, lang)} reviews`}
+                  <ArrowRight className="size-4" aria-hidden />
+                </ButtonLink>
+              </div>
+            )}
           </section>
         </div>
 

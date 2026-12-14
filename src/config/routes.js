@@ -6,6 +6,7 @@ export const routes = {
   home: "/",
   astrologers: "/astrologers",
   astrologer: (slug) => `/astrologers/${slug}`,
+  astrologerReviews: (slug) => `/astrologers/${slug}/reviews`,
   horoscope: "/horoscope",
   horoscopeSign: (period, sign) => `/horoscope/${period}/${sign}`,
 

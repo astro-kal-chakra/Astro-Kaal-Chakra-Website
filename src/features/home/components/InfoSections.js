@@ -1,5 +1,6 @@
 import { BadgeCheck, CalendarDays, Hash, Heart, Lock, MessageCircle, ScrollText, Search, Sparkles, Star, Sun, SunMoon, UserCheck } from "lucide-react";
 import { routes } from "@/config/routes";
+import { cn } from "@/lib/utils/cn";
 import { formatDate } from "@/lib/utils/format";
 import { Accordion } from "@/components/ui/Accordion";
 import { ButtonLink } from "@/components/ui/Button";
@@ -117,28 +118,59 @@ export function FreeTools() {
   );
 }
 
+/** Cards in one copy of the scrolling strip: short lists are repeated so the strip fills wide screens. */
+const MARQUEE_MIN = 8;
+
+/**
+ * Up to 2 reviews: a plain grid. More: an endless strip scrolling sideways (pauses on hover / focus;
+ * with reduced motion it stays still and scrolls by hand). The strip is two identical copies moved by
+ * half its width, so the loop has no seam; the second copy is hidden from screen readers.
+ */
 export function Reviews({ locale, reviews }) {
+  const scrolling = reviews.length > 2;
+  const copy = [];
+  while (scrolling && copy.length < MARQUEE_MIN) copy.push(...reviews);
   return (
     <section className="border-y border-line bg-surface-muted/60 py-8 sm:py-10">
       <div className="container-page">
         <SectionHeading eyebrow="Reviews" title="What our users say" subtitle="From users who completed a session." />
-        <ul className="reveal-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {reviews.map((r) => (
-            <ReviewCard key={r.id} review={r} locale={locale} />
-          ))}
-        </ul>
+        {!scrolling && (
+          <ul className="reveal-stagger grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {reviews.map((r) => (
+              <ReviewCard key={r.id} review={r} locale={locale} />
+            ))}
+          </ul>
+        )}
       </div>
+      {scrolling && (
+        <div className="review-marquee group overflow-hidden motion-reduce:overflow-x-auto">
+          <div
+            className="flex w-max animate-marquee group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused] motion-reduce:animate-none"
+            style={{ "--marquee-duration": `${copy.length * 7}s` }}
+          >
+            {[0, 1].map((half) => (
+              <ul key={half} className="flex" aria-hidden={half === 1 || undefined}>
+                {copy.map((r, i) => (
+                  <ReviewCard key={`${r.id}-${i}`} review={r} locale={locale} className="mr-4 w-[17.5rem] shrink-0 sm:w-[21rem]" />
+                ))}
+              </ul>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
 
 /** One review; `reply` ({ text, at }) is the astrologer's public answer, shown under it. */
-export function ReviewCard({ review: r, locale, astrologerName, as = "li" }) {
+export function ReviewCard({ review: r, locale, astrologerName, as = "li", className }) {
   const from = astrologerName || r.astrologer?.name;
+  const text = String(r.text || "").trim();
   return (
-    <Card as={as} className="flex flex-col p-5">
+    <Card as={as} className={cn("flex flex-col p-5", className)}>
       <RatingStars value={r.rating} />
-      <p className="mt-3 flex-1 font-display text-[1.05rem] leading-relaxed text-fg">“{r.text}”</p>
+      {/* Rating-only reviews: no empty quote marks */}
+      {text ? <p className="mt-3 flex-1 font-display text-[1.05rem] leading-relaxed text-fg">“{text}”</p> : <div className="flex-1" />}
       <p className="mt-4 text-sm font-semibold text-fg">{r.user}</p>
       <p className="text-xs text-muted">{formatDate(r.date, locale)}</p>
       {r.reply?.text && (

@@ -90,6 +90,7 @@
 
   --animate-sheet-up: sheet-up 0.28s cubic-bezier(0.32, 0.72, 0, 1);
   --animate-dialog-in: dialog-in 0.2s ease-out;
+  --animate-marquee: marquee var(--marquee-duration, 50s) linear infinite;
 
   @keyframes sheet-up {
     from { transform: translateY(100%); }
@@ -128,6 +129,16 @@
     0%, 100% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0.55), 0 4px 14px rgb(124 45 18 / 0.25); }
     50% { box-shadow: 0 0 0 10px rgb(255 255 255 / 0), 0 4px 14px rgb(124 45 18 / 0.25); }
   }
+  /* Endless sideways strip: the track holds two identical copies, so moving it by half loops seamlessly */
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+}
+
+/* Home reviews strip: cards fade out at the screen edges */
+.review-marquee {
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
 }
 
 /* Firebase phone login's invisible reCAPTCHA badge (bottom-right): hidden, but kept in the page and working.
