@@ -3,6 +3,7 @@ import { CATEGORIES, LANGUAGES, SPECIALTIES } from "@/constants/astrologer";
 import { LEGAL_PAGES } from "@/features/legal/content";
 import { MOCK_ASTROLOGERS, MOCK_REVIEWS } from "../mock/astrologers";
 import { http, mockDelay } from "../http";
+import { withoutDeletedUsers } from "@/lib/utils/reviews";
 import { BLOG_CATEGORIES, BLOG_COVERS, MOCK_POSTS } from "../mock/blog";
 import { FAQ_CATEGORIES, MOCK_ASTROLOGER_TESTIMONIALS, MOCK_FAQS } from "../mock/content";
 
@@ -151,7 +152,9 @@ export const contentService = {
   /** Latest 4–5★ written reviews from completed sessions (home / about). */
   async getRecentReviews(limit = 4) {
     if (env.useMocks) return MOCK_REVIEWS.slice(0, limit);
-    return http("/reviews/recent", { query: { limit }, next: { revalidate: 120 } });
+    // A few extra, so the list stays full once deleted users' reviews are left out
+    const res = await http("/reviews/recent", { query: { limit: limit + 10 }, next: { revalidate: 120 } });
+    return withoutDeletedUsers(Array.isArray(res) ? res : res?.items ?? []).slice(0, limit);
   },
 
   /** Legal / info page managed in the dashboard → { slug, title, sections: [[heading, text]], updatedAt } or null. */

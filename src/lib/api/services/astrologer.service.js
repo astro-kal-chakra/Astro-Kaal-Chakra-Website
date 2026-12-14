@@ -2,6 +2,7 @@ import { env } from "@/config/site";
 import { SORT_OPTIONS } from "@/constants/astrologer";
 import { http, mockDelay, mockPage } from "../http";
 import { MOCK_ASTROLOGERS, MOCK_REVIEWS } from "../mock/astrologers";
+import { pageWithoutDeletedUsers } from "@/lib/utils/reviews";
 
 const STATUS_RANK = { online: 0, busy: 1, offline: 2 };
 
@@ -56,7 +57,8 @@ export const astrologerService = {
   async getReviews(astrologerId, { page = 1 } = {}) {
     if (env.useMocks) return { ...mockPage(MOCK_REVIEWS, page, 10) };
     // Short cache: reviews hidden or edited in the dashboard should leave the page quickly
-    return http(`/astrologers/${astrologerId}/reviews`, { query: { page }, next: { revalidate: 60 } });
+    const res = await http(`/astrologers/${astrologerId}/reviews`, { query: { page }, next: { revalidate: 60 } });
+    return pageWithoutDeletedUsers(res);
   },
 
   async getSimilar(astrologer, limit = 4) {
