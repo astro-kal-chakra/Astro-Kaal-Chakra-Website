@@ -20,6 +20,7 @@ import { AccountEmptyCard, AccountErrorState, AccountListSkeleton, AccountLoadMo
 import { usePagedResource } from "../hooks/usePagedResource";
 import { label as t } from "@/lib/labels";
 import { SITE_LOCALE } from "@/config/locale";
+import { VoicePlayer } from "@/features/session/components/chat/VoiceMessage";
 
 const TABS = ["all", "chat", "call", "video"];
 const STATUS_TONE = { completed: "success", missed: "warning", refunded: "brand" };
@@ -84,7 +85,11 @@ function TranscriptModal({ session, onClose }) {
                       <p className="mb-0.5 text-[11px] font-semibold opacity-80">
                         {m.from === "user" ? "You" : session.astrologer.name}
                       </p>
-                      <p className="whitespace-pre-line">{m.text}</p>
+                      {m.type === "audio" && m.mediaUrl ? (
+                        <VoicePlayer src={m.mediaUrl} durationSec={m.durationSec} mine={m.from === "user"} />
+                      ) : (
+                        <p className="whitespace-pre-line">{m.text}</p>
+                      )}
                       <p className="mt-1 text-right text-[10px] opacity-70">{formatTime(m.at, locale)}</p>
                     </div>
                   </div>

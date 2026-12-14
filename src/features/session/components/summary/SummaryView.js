@@ -19,6 +19,7 @@ import { SessionScreenState } from "../SessionParts";
 import { label as t } from "@/lib/labels";
 import { SITE_LOCALE } from "@/config/locale";
 import { setFollowing, useIsFollowing } from "@/features/astrologers/hooks/useFollowing";
+import { RechargeNudge } from "@/features/wallet/components/RechargeNudge";
 
 const MODE_ICONS = { chat: MessageCircle, call: Phone, video: Video };
 
@@ -192,6 +193,7 @@ export function SummaryView({ sessionId }) {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
+      {started && <RechargeNudge sessionId={sessionId} astrologerName={a?.name} />}
       <div className="mx-auto w-full max-w-lg px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6">
         <div className="text-center">
           <Badge tone="success">

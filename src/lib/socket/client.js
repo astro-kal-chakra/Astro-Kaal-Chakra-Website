@@ -32,6 +32,7 @@ const toChatMessage = (m) => ({
     type: m.type,
     text: m.text || "",
     mediaUrl: m.mediaUrl || null,
+    ...(m.type === "audio" && { durationSec: m.durationSec || 0 }), // voice messages
     createdAt: new Date(m.createdAt).getTime(),
     status: m.status || "sent",
   },

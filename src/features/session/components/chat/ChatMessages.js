@@ -8,6 +8,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import { Avatar } from "@/components/ui/Avatar";
 import { label as t } from "@/lib/labels";
 import { SITE_LOCALE } from "@/config/locale";
+import { VoicePlayer } from "./VoiceMessage";
 
 const timeFormat = (locale) =>
   new Intl.DateTimeFormat(localeTags[locale] || "en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
@@ -54,7 +55,11 @@ function Bubble({ message, astrologer, showAvatar, onRetry, fmt }) {
           )}
         >
           <span className="sr-only">{mine ? "You" : astrologer.name}: </span>
-          {message.text}
+          {message.type === "audio" && message.mediaUrl ? (
+            <VoicePlayer src={message.mediaUrl} durationSec={message.durationSec} mine={mine} />
+          ) : (
+            message.text
+          )}
           <span
             className={cn(
               "ml-2 inline-flex translate-y-0.5 items-center gap-0.5 align-bottom text-[11px]",

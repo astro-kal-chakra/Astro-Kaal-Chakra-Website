@@ -7,6 +7,7 @@ import { routes } from "@/config/routes";
 import { useNetworkStatus } from "@/hooks/useNetworkStatus";
 import { CLIENT_EVENTS, SOCKET_EVENTS } from "@/lib/socket/events";
 import { sessionService } from "@/lib/api/services/session.service";
+import { voiceService } from "@/lib/api/services/voice.service";
 import { formatCurrency, formatDuration } from "@/lib/utils/format";
 import { useToast } from "@/providers/ToastProvider";
 import { Button } from "@/components/ui/Button";
@@ -58,6 +59,15 @@ export function ChatScreen({ sessionId }) {
 
   const [session, setSession] = useState(undefined); // undefined loading, null not found
   const [messages, setMessages] = useState([]);
+  // Voice messages (mic in the composer) when the team has them on
+  const [voice, setVoice] = useState({ enabled: false, maxSeconds: 300 });
+  useEffect(() => {
+    let live = true;
+    voiceService.config().then((c) => live && setVoice(c));
+    return () => {
+      live = false;
+    };
+  }, []);
   const [typing, setTyping] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -203,6 +213,13 @@ export function ChatScreen({ sessionId }) {
     deliver(message.clientId, message.text);
   };
 
+  // Throws on failure: the recorder keeps the recording so it can be sent again
+  const sendVoice = async (blob, seconds) => {
+    const clientId = crypto.randomUUID();
+    const message = await voiceService.send(sessionId, blob, seconds, clientId);
+    setMessages((cur) => mergeMessages(cur, [{ ...message, clientId }]));
+  };
+
   const onTyping = (isTyping) => transport.emit(CLIENT_EVENTS.CHAT_TYPING, { sessionId, isTyping });
 
   const endChat = async () => {
@@ -306,7 +323,7 @@ export function ChatScreen({ sessionId }) {
         }
       />
 
-      <Composer onSend={send} onTyping={onTyping} disabled={!isLive} />
+      <Composer onSend={send} onTyping={onTyping} disabled={!isLive} voice={voice} onSendVoice={sendVoice} />
 
       {isLive && <MockSimulatorPanel sessionId={sessionId} isFree={session.isFree} className="bottom-24" />}
 

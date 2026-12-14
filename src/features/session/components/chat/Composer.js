@@ -1,19 +1,30 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { SendHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { MESSAGE_MAX_LENGTH } from "../../lib/sessionEvents";
+import { VoiceRecorder, canRecordVoice } from "./VoiceMessage";
 
 const MAX_HEIGHT = 140;
+const noopSubscribe = () => () => {};
 
 /**
  * Sticky chat composer. Desktop: Enter sends, Shift+Enter = new line.
  * Touch devices: Enter inserts a new line, the send button sends (keyboard
  * shows a "send" key hint). The textarea grows up to ~5 lines.
+ * `voice` ({ enabled, maxSeconds }) + `onSendVoice(blob, seconds)`: a mic replaces the send button while the box
+ * is empty (voice messages, when the team has them on and the browser can record).
  */
-export function Composer({ onSend, onTyping, disabled }) {
+export function Composer({ onSend, onTyping, disabled, voice, onSendVoice }) {
   const [text, setText] = useState("");
+  const [recorderActive, setRecorderActive] = useState(false);
+  const onRecorderActive = useCallback((active) => setRecorderActive(active), []);
+  // Browser support is known only on the client (false while server rendering, so the markup matches)
+  const canRecord = useSyncExternalStore(noopSubscribe, canRecordVoice, () => false);
+  // Off once the session ends: the recorder unmounts, which stops the mic and drops any recording
+  const voiceOn = Boolean(voice?.enabled && onSendVoice && canRecord && !disabled);
+  const recording = recorderActive && voiceOn;
   const ref = useRef(null);
   const typingTimer = useRef(null);
   const isTyping = useRef(false);
@@ -68,12 +79,13 @@ export function Composer({ onSend, onTyping, disabled }) {
   return (
     <form
       onSubmit={submit}
-      className="shrink-0 border-t border-line bg-surface px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2"
+      className="relative shrink-0 border-t border-line bg-surface px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2"
     >
       <div className="mx-auto flex max-w-3xl items-end gap-2">
         <label htmlFor="chat-composer" className="sr-only">
           Type your message
         </label>
+        {!recording && (
         <textarea
           id="chat-composer"
           ref={ref}
@@ -95,6 +107,8 @@ export function Composer({ onSend, onTyping, disabled }) {
             "placeholder:text-muted/80 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:opacity-60"
           )}
         />
+        )}
+        {!recording && (!voiceOn || text.trim().length > 0) && (
         <button
           type="submit"
           disabled={disabled || !text.trim()}
@@ -105,6 +119,10 @@ export function Composer({ onSend, onTyping, disabled }) {
         >
           <SendHorizontal className="size-5" aria-hidden />
         </button>
+        )}
+        {voiceOn && (recording || text.trim().length === 0) && (
+          <VoiceRecorder maxSeconds={voice.maxSeconds} onSend={onSendVoice} onActiveChange={onRecorderActive} disabled={disabled} />
+        )}
       </div>
       {remaining < 100 && (
         <p id="chat-composer-count" className="mx-auto mt-1 max-w-3xl px-4 text-right text-xs text-muted" aria-live="polite">
