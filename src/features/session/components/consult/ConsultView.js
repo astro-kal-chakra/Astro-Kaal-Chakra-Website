@@ -10,6 +10,8 @@ import { SOCKET_EVENTS } from "@/lib/socket/events";
 import { astrologerService } from "@/lib/api/services/astrologer.service";
 import { modesFor, priceFor, sessionService } from "@/lib/api/services/session.service";
 import { isModeAvailable } from "@/features/astrologers/lib/modes";
+import { OfferBadge } from "@/features/astrologers/components/OfferBadge";
+import { liveDiscount, originalPriceOf } from "@/features/astrologers/lib/offer";
 import { cn } from "@/lib/utils/cn";
 import { formatCurrency } from "@/lib/utils/format";
 import { useToast } from "@/providers/ToastProvider";
@@ -182,6 +184,16 @@ export function ConsultView({ slug, initialMode, waitlist, simulate, autoStartFr
     startRef.current?.();
   }, [autoStartFree, astrologer, pre, phase, mode, user]);
 
+  // Special offer ending while this page is open: render again at that moment so the normal price shows
+  const [, setOfferTick] = useState(0);
+  const offerEndsAt = astrologer?.discount?.endsAt;
+  useEffect(() => {
+    const ms = offerEndsAt ? offerEndsAt - Date.now() : 0;
+    if (!(ms > 0) || ms > 24 * 3600000) return undefined;
+    const id = setTimeout(() => setOfferTick((n) => n + 1), ms + 250);
+    return () => clearTimeout(id);
+  }, [offerEndsAt]);
+
   /* ---------------------------------- render ---------------------------------- */
 
   if (loadError) return <SessionScreenState title="Something went wrong" text="Please try again. If the problem continues, contact support." />;
@@ -193,7 +205,8 @@ export function ConsultView({ slug, initialMode, waitlist, simulate, autoStartFr
   // Only modes the astrologer switched on for this online session can be requested (e.g. chat only)
   const openModes = modes.filter((m) => isModeAvailable(a, m));
   const activeMode = openModes.includes(mode) ? mode : openModes[0] || SESSION_MODES.CHAT;
-  const price = priceFor(a, activeMode);
+  // A special offer that is over on this device's clock: the normal price applies (the server charges it too)
+  const price = a?.discount && !liveDiscount(a) && originalPriceOf(a, activeMode) != null ? originalPriceOf(a, activeMode) : priceFor(a, activeMode);
   const freeChatAvailable = user?.freeChatAvailable !== false && pre.freeChatAvailable;
   const astrologerAllowsFree = a.freeChatEligible !== false;
   // The server decides: modes this astrologer gives free right now, sent only to users who haven't had their free session
@@ -565,10 +578,21 @@ function SelectStep({ a, modes, activeMode, onModeChange, price, pre, required, 
           <div className="flex justify-between">
             <dt className="text-muted">Price</dt>
             <dd className="font-semibold">
+              {liveDiscount(a) && originalPriceOf(a, activeMode) > price && (
+                <span className="mr-1.5 font-normal text-muted line-through">
+                  <span className="sr-only">Normal price </span>
+                  {formatCurrency(originalPriceOf(a, activeMode), locale)}
+                </span>
+              )}
               {formatCurrency(price, locale)}
               /min
             </dd>
           </div>
+          {originalPriceOf(a, activeMode) != null && (
+            <div className="flex justify-end">
+              <OfferBadge discount={a.discount} />
+            </div>
+          )}
           <div className="flex justify-between">
             <dt className="text-muted">Minimum balance to start</dt>
             <dd className="font-semibold">{useFreeChat ? <Badge tone="gold">FREE</Badge> : formatCurrency(required, locale)}</dd>

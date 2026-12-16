@@ -12,6 +12,7 @@ import { SITE_LOCALE } from "@/config/locale";
 import { astrologerModes } from "../lib/modes";
 import { AstrologerActions, FollowHeart } from "./AstrologerActions";
 import { StatusBadge } from "./StatusBadge";
+import { OfferBadge } from "./OfferBadge";
 
 const RING = { online: "ring-online", busy: "ring-busy", offline: "ring-line" };
 const DOT = { online: "bg-online", busy: "bg-busy", offline: "bg-offline" };
@@ -54,8 +55,11 @@ function AvailabilityChips({ a, className, showFree = true }) {
  */
 function MobileAstrologerCard({ astrologer: a, priority }) {
   const modes = astrologerModes(a);
-  const prices = modes.filter((m) => !m.free && m.price != null).map((m) => Number(m.price));
+  const priced = modes.filter((m) => !m.free && m.price != null);
+  const prices = priced.map((m) => Number(m.price));
   const rate = prices.length ? Math.min(...prices) : null;
+  // Special offer: the normal price of the mode with the lowest rate, struck through
+  const rateWas = rate != null ? (priced.find((m) => Number(m.price) === rate)?.original ?? null) : null;
   const href = routes.astrologer(a.slug);
   const shownTags = a.specialties.slice(0, 2);
   const moreTags = a.specialties.length - shownTags.length;
@@ -141,6 +145,7 @@ function MobileAstrologerCard({ astrologer: a, priority }) {
             )}
 
             <p className="mt-2 truncate text-sm text-gray-500 @min-[22rem]:text-[15px] dark:text-muted">{a.languages.join(", ")}</p>
+            <OfferBadge discount={a.discount} className="mt-2" />
           </div>
         </div>
 
@@ -152,6 +157,12 @@ function MobileAstrologerCard({ astrologer: a, priority }) {
           <div className="flex items-center gap-2.5 border-t border-gray-200 pt-4 @min-[22rem]:gap-3 dark:border-line">
             {rate != null && (
               <p className="shrink-0 whitespace-nowrap">
+                {rateWas != null && (
+                  <span className="mr-1 text-sm text-gray-400 line-through dark:text-muted">
+                    <span className="sr-only">Normal price </span>
+                    {formatCurrency(rateWas, SITE_LOCALE)}
+                  </span>
+                )}
                 <span className="text-lg font-bold text-gray-900 @min-[22rem]:text-2xl dark:text-fg">{formatCurrency(rate, SITE_LOCALE)}</span>
                 <span className="text-sm font-medium text-gray-900 @min-[22rem]:text-lg dark:text-fg">/min</span>
               </p>
@@ -196,6 +207,7 @@ function DesktopAstrologerCard({ astrologer: a, priority }) {
             </span>
           )}
           <p className="truncate text-sm text-muted">{a.specialties.join(" · ")}</p>
+          <OfferBadge discount={a.discount} className="my-0.5" />
           <p className="flex items-center gap-1 truncate text-xs text-muted">
             <Languages className="size-3.5 shrink-0" aria-hidden /> {a.languages.join(", ")}
           </p>
@@ -237,6 +249,12 @@ function DesktopAstrologerCard({ astrologer: a, priority }) {
               <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">FREE</span>
             ) : (
               <span className="text-sm font-semibold text-fg">
+                {m.original != null && (
+                  <span className="mr-1 text-[11px] font-normal text-muted line-through">
+                    <span className="sr-only">Normal price </span>
+                    {formatCurrency(m.original, locale)}
+                  </span>
+                )}
                 {formatCurrency(m.price, locale)}
                 <span className="text-[11px] font-normal text-muted">/min</span>
               </span>

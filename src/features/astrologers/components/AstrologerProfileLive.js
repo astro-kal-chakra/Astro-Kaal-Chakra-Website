@@ -5,6 +5,7 @@ import { Info } from "lucide-react";
 import { useAstrologerPresence } from "../hooks/useAstrologerPresence";
 import { AstrologerActions } from "./AstrologerActions";
 import { StatusBadge } from "./StatusBadge";
+import { OfferBadge } from "./OfferBadge";
 import { label as t } from "@/lib/labels";
 
 /**
@@ -32,6 +33,7 @@ export function AstrologerProfileLive({ astrologer }) {
         <StatusBadge status={live.status} className="text-sm" />
         {live.queueCount > 0 && <span className="text-sm text-muted">· {`${live.queueCount} in queue`}</span>}
       </div>
+      <OfferBadge discount={live.discount ?? astrologer?.discount} className="text-xs" />
       {notice && (
         <p role="status" className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> {notice}

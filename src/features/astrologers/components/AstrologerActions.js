@@ -155,7 +155,12 @@ export function AstrologerActions({ astrologer, layout = "card", showFollow = fa
             <span className="flex items-center gap-2">
               <m.icon className="size-4" aria-hidden /> {m.free ? `Free ${m.label.toLowerCase()}` : card ? m.label : `Start ${m.label.toLowerCase()}`}
             </span>
-            {!card && <span className="text-sm font-medium opacity-90">{m.free ? "₹0" : `${formatCurrency(m.price)}/min`}</span>}
+            {!card && (
+              <span className="text-sm font-medium opacity-90">
+                {!m.free && m.original != null && <span className="mr-1.5 text-xs line-through opacity-70">{formatCurrency(m.original)}</span>}
+                {m.free ? "₹0" : `${formatCurrency(m.price)}/min`}
+              </span>
+            )}
           </Button>
         ))}
       {status === "busy" && (
