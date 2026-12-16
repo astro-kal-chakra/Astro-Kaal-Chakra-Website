@@ -17,6 +17,8 @@ import { LocaleLink } from "@/components/ui/LocaleLink";
 import { Modal } from "@/components/ui/Modal";
 import { newIdempotencyKey } from "../utils";
 import { FloatingGift } from "./FloatingGift";
+import { GiftBurst } from "./GiftBurst";
+import { PrivateCallButton, PrivateCallPill } from "./PrivateCallBox";
 import { LiveBadge } from "./LiveBadge";
 import { useLiveStream } from "../hooks/useLiveStream";
 import { setFollowing, useIsFollowing } from "@/features/astrologers/hooks/useFollowing";
@@ -25,6 +27,9 @@ import { SITE_LOCALE } from "@/config/locale";
 
 const MAX_MESSAGES = 120;
 const MAX_FLOATING = 8;
+const MAX_BURSTS = 6;
+/** Gifts the dashboard made free (e.g. Namaste) say "Free" instead of ₹0. */
+const giftPrice = (price, locale) => (price === 0 ? "Free" : formatCurrency(price, locale));
 
 /**
  * Live session room. The astrologer's broadcast plays on the stage (Agora, watch-only; useLiveStream).
@@ -48,6 +53,13 @@ export function LiveRoom({ session, gifts }) {
   const [giftsOpen, setGiftsOpen] = useState(false);
   const [giftBusy, setGiftBusy] = useState(null);
   const [askOpen, setAskOpen] = useState(false);
+  // Gift tray: the chosen gift and the wallet balance (read when the tray opens; null = not signed in / unknown)
+  const [pickedGift, setPickedGift] = useState(null);
+  const [walletBalance, setWalletBalance] = useState(null);
+  // Big gift animation in the middle of the stage, one after another
+  const [bursts, setBursts] = useState([]);
+  // Private calls during the live (they happen in the app): price + the call running in the room
+  const [calls, setCalls] = useState(null);
   const { videoRef, state: streamState, soundBlocked, unmute } = useLiveStream(session.id, !ended);
   const playing = streamState === "playing";
 
@@ -67,9 +79,18 @@ export function LiveRoom({ session, gifts }) {
       if (!g) return;
       const id = `${giftId}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       setFloating((prev) => [...prev.slice(-(MAX_FLOATING - 1)), { id, emoji: g.emoji, label: from, offset: 15 + Math.floor(Math.random() * 70) }]);
+      setBursts((prev) => (prev.length >= MAX_BURSTS ? prev : [...prev, { id, emoji: g.emoji, iconUrl: g.iconUrl, name: giftLabel(giftId), from: String(from || "Someone").split(" ")[0] }]));
     },
-    [giftById]
+    [giftById, giftLabel]
   );
+  const doneBurst = useCallback((id) => setBursts((prev) => prev.filter((b) => b.id !== id)), []);
+
+  const loadCalls = useCallback(() => {
+    liveService.getCalls(session.id).then((c) => setCalls(c), () => {});
+  }, [session.id]);
+  useEffect(() => {
+    loadCalls();
+  }, [loadCalls]);
   const removeFloating = useCallback((id) => setFloating((prev) => prev.filter((f) => f.id !== id)), []);
 
   // Room subscription: incoming chat, gifts and viewer count.
@@ -84,10 +105,14 @@ export function LiveRoom({ session, gifts }) {
         setEnded(true);
       } else if (ev.type === "pinned") {
         setPinned(ev.pinned);
+      } else if (ev.type === "call") {
+        setCalls((c) => (c ? { ...c, call: ev.call, queueCount: ev.queueCount } : c));
+      } else if (ev.type === "calls-changed") {
+        loadCalls();
       }
     });
     return unsubscribe;
-  }, [session.id, session.viewers, locale, pushMessage, spawnGift]);
+  }, [session.id, session.viewers, locale, pushMessage, spawnGift, loadCalls]);
 
   // Keep the chat pinned to the newest message unless the user scrolled up.
   useEffect(() => {
@@ -138,8 +163,11 @@ export function LiveRoom({ session, gifts }) {
         stickToBottom.current = true;
         pushMessage({ id: `gift_${Date.now()}`, user: you, kind: "gift", giftId: g.id, mine: true, at: new Date().toISOString() });
         toast({ type: "success", message: `You sent ${`${g.emoji} ${giftLabel(g.id)}`}!` });
+        setPickedGift(null);
+        if (g.price > 0) setWalletBalance((b) => (typeof b === "number" ? Math.max(0, b - g.price) : b));
       } catch (err) {
         if (err?.code === "INSUFFICIENT_BALANCE") {
+          if (typeof err?.details?.balance === "number") setWalletBalance(err.details.balance);
           toast({ type: "warning", title: "Insufficient balance", message: "Recharge your wallet to continue." });
         } else {
           toast({ type: "error", message: "Something went wrong. Please try again." });
@@ -150,6 +178,14 @@ export function LiveRoom({ session, gifts }) {
     }, "live-gift");
 
   const openAsk = () => requireAuth(() => setAskOpen(true), "live-question");
+  const toggleGifts = () =>
+    setGiftsOpen((o) => {
+      if (!o && user) liveService.getBalance().then((r) => setWalletBalance(typeof r?.balance === "number" ? r.balance : null), () => {});
+      if (o) setPickedGift(null);
+      return !o;
+    });
+  const picked = pickedGift ? giftById[pickedGift] : null;
+  const short = picked && typeof walletBalance === "number" ? Math.max(0, picked.price - walletBalance) : 0;
 
   return (
     <div className="container-page py-4 sm:py-6">
@@ -199,17 +235,47 @@ export function LiveRoom({ session, gifts }) {
               </button>
             )}
 
-            <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2 sm:inset-x-4 sm:top-4">
-              {!ended && <LiveBadge label="LIVE" />}
-              <span className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-black/50 px-2.5 py-1 text-xs font-medium text-white" aria-live="off">
-                <Eye className="size-3.5" aria-hidden /> {`${formatCompact(viewers, locale)} watching`}
-              </span>
+            {/* Host: photo with LIVE, name, people watching, Follow */}
+            <div className="absolute inset-x-3 top-3 z-10 flex items-center gap-2.5 sm:inset-x-4 sm:top-4">
+              <div className="flex flex-col items-center">
+                <span className="rounded-full border-2 border-red-500 p-0.5">
+                  <Avatar name={a?.name} src={a?.avatarUrl} size={40} />
+                </span>
+                {!ended && (
+                  <span className="-mt-2">
+                    <LiveBadge label="LIVE" />
+                  </span>
+                )}
+              </div>
+              <div className="min-w-0 text-white">
+                {a ? (
+                  <LocaleLink href={routes.astrologer(a.slug)} className="block truncate font-semibold hover:underline">
+                    {a.name}
+                  </LocaleLink>
+                ) : null}
+                <span className="inline-flex items-center gap-1 text-xs text-white/85" aria-live="off">
+                  <Eye className="size-3.5" aria-hidden /> {`${formatCompact(viewers, locale)} watching`}
+                </span>
+              </div>
+              <Button
+                size="sm"
+                variant={following ? "outline" : "gold"}
+                onClick={toggleFollow}
+                loading={followBusy}
+                aria-pressed={following}
+                className={cn("ml-auto", following ? "border-white/40 bg-white/10 text-white hover:bg-white/20" : undefined)}
+              >
+                {!followBusy && (following ? <UserCheck className="size-4" aria-hidden /> : <UserPlus className="size-4" aria-hidden />)}
+                {following ? "Following" : "Follow"}
+              </Button>
             </div>
+
+            {!ended && <PrivateCallPill call={calls?.call} />}
 
             {pinned && !ended && (
               <div
                 role="status"
-                className="absolute inset-x-3 top-12 z-10 flex items-start gap-2 rounded-xl border-l-4 border-gold-400 bg-black/65 px-3 py-2 text-white backdrop-blur sm:inset-x-4 sm:top-14 sm:max-w-xl"
+                className="absolute inset-x-3 top-[4.75rem] z-10 flex items-start gap-2 rounded-xl border-l-4 border-gold-400 bg-black/65 px-3 py-2 text-white backdrop-blur sm:inset-x-4 sm:top-14 sm:max-w-xl"
               >
                 <span aria-hidden className="text-base leading-5">
                   📌
@@ -224,24 +290,11 @@ export function LiveRoom({ session, gifts }) {
             <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/70 to-transparent p-3 pt-12 sm:p-4 sm:pt-16">
               <div className="min-w-0 text-white">
                 <h1 className="truncate font-display text-lg font-semibold sm:text-2xl">{session.title}</h1>
-                {a && (
-                  <LocaleLink href={routes.astrologer(a.slug)} className="text-sm text-white/80 hover:underline">
-                    {a.name}
-                  </LocaleLink>
-                )}
+                {session.topic ? <p className="truncate text-sm text-white/80">{session.topic}</p> : null}
               </div>
-              <Button
-                size="sm"
-                variant={following ? "outline" : "gold"}
-                onClick={toggleFollow}
-                loading={followBusy}
-                aria-pressed={following}
-                className={following ? "border-white/40 bg-white/10 text-white hover:bg-white/20" : undefined}
-              >
-                {!followBusy && (following ? <UserCheck className="size-4" aria-hidden /> : <UserPlus className="size-4" aria-hidden />)}
-                {following ? "Following" : "Follow"}
-              </Button>
             </div>
+
+            {!ended && <GiftBurst burst={bursts[0] ?? null} onDone={doneBurst} />}
 
             {floating.map((f) => (
               <FloatingGift key={f.id} id={f.id} emoji={f.emoji} label={f.label} offset={f.offset} onDone={removeFloating} />
@@ -252,30 +305,38 @@ export function LiveRoom({ session, gifts }) {
             <Button variant="primary" onClick={openAsk} disabled={ended}>
               <HelpCircle className="size-4" aria-hidden /> Ask a question · {formatCurrency(session.questionPrice, locale)}
             </Button>
-            <Button variant="outline" onClick={() => setGiftsOpen((o) => !o)} aria-expanded={giftsOpen} aria-controls="gift-tray" disabled={ended}>
+            <Button variant="outline" onClick={toggleGifts} aria-expanded={giftsOpen} aria-controls="gift-tray" disabled={ended}>
               <Gift className="size-4 text-gold-500" aria-hidden /> Send a gift
             </Button>
+            {!ended && <PrivateCallButton calls={calls} astroName={a?.name || "the astrologer"} locale={locale} />}
           </div>
 
           {giftsOpen && (
             <Card id="gift-tray" className="p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="font-semibold">Gifts</h2>
-                <button type="button" onClick={() => setGiftsOpen(false)} className="rounded-full p-1 text-muted hover:bg-surface-muted" aria-label="Close">
+                <h2 className="font-semibold">Send a Gift</h2>
+                {typeof walletBalance === "number" && (
+                  <span className={cn("ml-auto mr-2 rounded-full border px-3 py-1 text-xs font-semibold", short > 0 ? "border-red-400 text-red-600" : "border-line")}>
+                    {`Wallet ${formatCurrency(walletBalance, locale)}`}
+                  </span>
+                )}
+                <button type="button" onClick={() => toggleGifts()} className="rounded-full p-1 text-muted hover:bg-surface-muted" aria-label="Close">
                   <X className="size-4" />
                 </button>
               </div>
               {gifts.length === 0 && <p className="py-4 text-center text-sm text-muted">No gifts are available right now. Please check back later.</p>}
-              <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+              <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6">
                 {gifts.map((g) => (
                   <li key={g.id}>
                     <button
                       type="button"
-                      onClick={() => sendGift(g)}
+                      onClick={() => setPickedGift((cur) => (cur === g.id ? null : g.id))}
                       disabled={Boolean(giftBusy)}
-                      aria-busy={giftBusy === g.id || undefined}
+                      aria-pressed={pickedGift === g.id}
+                      aria-label={`${giftLabel(g.id)}, ${giftPrice(g.price, locale)}`}
                       className={cn(
-                        "flex w-full flex-col items-center gap-1 rounded-2xl border border-line bg-surface p-3 transition-transform hover:-translate-y-0.5 hover:border-gold-400 disabled:opacity-60",
+                        "flex w-full flex-col items-center gap-1 rounded-2xl border-2 border-transparent bg-surface p-2.5 transition-transform hover:-translate-y-0.5 hover:border-gold-400 disabled:opacity-60",
+                        pickedGift === g.id && (short > 0 ? "border-red-400 bg-red-50 dark:bg-red-900/20" : "border-gold-400 bg-gold-100/60 dark:bg-gold-700/20"),
                         giftBusy === g.id && "animate-pulse"
                       )}
                     >
@@ -288,11 +349,31 @@ export function LiveRoom({ session, gifts }) {
                         </span>
                       )}
                       <span className="text-xs font-medium">{giftLabel(g.id)}</span>
-                      <span className="text-xs font-semibold text-gold-600 dark:text-gold-400">{formatCurrency(g.price, locale)}</span>
+                      <span className={cn("text-xs font-semibold", g.price === 0 ? "text-emerald-600" : "text-gold-600 dark:text-gold-400")}>{giftPrice(g.price, locale)}</span>
                     </button>
                   </li>
                 ))}
               </ul>
+              {picked && (
+                <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-muted">{`Send ${giftLabel(picked.id)}`}</p>
+                    <p className={cn("text-lg font-bold", short > 0 && "text-red-600")}>{giftPrice(picked.price, locale)}</p>
+                  </div>
+                  {short > 0 ? (
+                    <>
+                      <p className="w-full text-sm text-muted sm:order-none sm:w-auto">Recharge to send this gift.</p>
+                      <ButtonLink href={routes.wallet} variant="gold">
+                        Recharge
+                      </ButtonLink>
+                    </>
+                  ) : (
+                    <Button variant="gold" onClick={() => sendGift(picked)} loading={giftBusy === picked.id}>
+                      Send now
+                    </Button>
+                  )}
+                </div>
+              )}
             </Card>
           )}
 
