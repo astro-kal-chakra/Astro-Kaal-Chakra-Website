@@ -28,6 +28,7 @@ import {
 } from "../SessionParts";
 import { Composer } from "./Composer";
 import { MessageList } from "./ChatMessages";
+import { TarotProvider } from "../tarot/TarotWeb";
 import { SITE_LOCALE } from "@/config/locale";
 
 const SEND_TIMEOUT_MS = 10000;
@@ -157,13 +158,20 @@ export function ChatScreen({ sessionId }) {
 
   /* -------------------------------- live events -------------------------------- */
 
+  // Tarot: a card request was picked / withdrawn, so its card in the chat follows (the picked cards also say so)
+  const tarotStatus = (requestId, status) =>
+    setMessages((cur) => cur.map((m) => (m.type === "tarot" && m.tarot?.kind === "request" && m.tarot.requestId === requestId && m.tarot.status !== status ? { ...m, tarot: { ...m.tarot, status } } : m)));
   useTransportEvent(transport, SOCKET_EVENTS.CHAT_MESSAGE, ({ sessionId: sid, message }) => {
     if (sid !== sessionId) return;
     setMessages((cur) => mergeMessages(cur, [message]));
+    if (message.type === "tarot" && message.tarot?.kind === "result") tarotStatus(message.tarot.requestId, "picked");
     if (message.from === "astrologer") {
       setTyping(false);
       markRead([message.id]);
     }
+  });
+  useTransportEvent(transport, "tarot:request", (p) => {
+    if (p?.sessionId === sessionId && p.requestId) tarotStatus(p.requestId, p.status);
   });
   useTransportEvent(transport, SOCKET_EVENTS.CHAT_TYPING, (p) => {
     if (p.sessionId === sessionId && p.role === "astrologer") setTyping(Boolean(p.isTyping));
@@ -247,6 +255,7 @@ export function ChatScreen({ sessionId }) {
   const showEndedPanel = ended && !(endedByMe && ended.reason === END_REASONS.USER);
 
   return (
+    <TarotProvider astro={a?.name || "Your astrologer"}>
     <div className="fixed inset-x-0 top-0 z-10 flex h-dvh flex-col bg-bg" style={vvStyle}>
       <header className="shrink-0 border-b border-line bg-surface">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 px-3">
@@ -336,5 +345,6 @@ export function ChatScreen({ sessionId }) {
       />
       {showEndedPanel && <SessionEndedPanel sessionId={sessionId} ended={ended} astrologer={a} isFree={session.isFree} />}
     </div>
+    </TarotProvider>
   );
 }

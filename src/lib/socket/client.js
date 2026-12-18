@@ -33,6 +33,7 @@ const toChatMessage = (m) => ({
     text: m.text || "",
     mediaUrl: m.mediaUrl || null,
     ...(m.type === "audio" && { durationSec: m.durationSec || 0 }), // voice messages
+    ...(m.type === "tarot" && m.tarot && { tarot: m.tarot }), // tarot card request / picked cards
     createdAt: new Date(m.createdAt).getTime(),
     status: m.status || "sent",
   },

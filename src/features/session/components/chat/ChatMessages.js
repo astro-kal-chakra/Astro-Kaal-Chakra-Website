@@ -9,6 +9,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { label as t } from "@/lib/labels";
 import { SITE_LOCALE } from "@/config/locale";
 import { VoicePlayer } from "./VoiceMessage";
+import { TarotRequestCard, TarotResultCard } from "../tarot/TarotWeb";
 
 const timeFormat = (locale) =>
   new Intl.DateTimeFormat(localeTags[locale] || "en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
@@ -39,6 +40,15 @@ function SystemMessage({ message }) {
 function Bubble({ message, astrologer, showAvatar, onRetry, fmt }) {
   const mine = message.from === "user";
   const failed = message.status === "failed";
+  // Tarot: the astrologer's "pick N cards" request, shown as a card with the button to pick
+  if (message.type === "tarot" && message.tarot?.kind === "request") {
+    return (
+      <li className="flex items-end gap-2 px-3">
+        <span className="w-7 shrink-0">{showAvatar && <Avatar src={astrologer.avatarUrl} name={astrologer.name} size={28} />}</span>
+        <TarotRequestCard tarot={message.tarot} astro={astrologer.name} />
+      </li>
+    );
+  }
   return (
     <li className={cn("flex items-end gap-2 px-3", mine ? "justify-end" : "justify-start")}>
       {!mine && (
@@ -55,7 +65,9 @@ function Bubble({ message, astrologer, showAvatar, onRetry, fmt }) {
           )}
         >
           <span className="sr-only">{mine ? "You" : astrologer.name}: </span>
-          {message.type === "audio" && message.mediaUrl ? (
+          {message.type === "tarot" && message.tarot?.kind === "result" ? (
+            <TarotResultCard tarot={message.tarot} />
+          ) : message.type === "audio" && message.mediaUrl ? (
             <VoicePlayer src={message.mediaUrl} durationSec={message.durationSec} mine={mine} />
           ) : (
             message.text

@@ -14,6 +14,8 @@ import { createRtcClient } from "../../lib/rtcClient";
 import { MockSimulatorPanel } from "../MockSimulatorPanel";
 import { EndSessionModal, SessionEndedPanel, SessionScreenState } from "../SessionParts";
 import { InCall } from "./InCall";
+import { TarotCallPrompt } from "../tarot/TarotWeb";
+import { useTransportEvent } from "../../hooks/useSessionTransport";
 import { PreJoin } from "./PreJoin";
 
 export function CallScreen({ sessionId, voiceOnly: voiceParam }) {
@@ -180,6 +182,8 @@ export function CallScreen({ sessionId, voiceOnly: voiceParam }) {
         />
       )}
 
+      {/* Tarot: the astrologer asked for cards during the call */}
+      {isLive && <TarotCallPrompt sessionId={sessionId} astro={a?.name || "Your astrologer"} useEvent={useTransportEvent} transport={live.transport} />}
       {isLive && <MockSimulatorPanel sessionId={sessionId} isFree={session.isFree} className="bottom-32" />}
 
       <EndSessionModal
