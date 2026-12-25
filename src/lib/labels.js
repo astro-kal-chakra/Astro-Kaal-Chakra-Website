@@ -40,6 +40,8 @@ export const LABELS = {
       "referral": "Refer & Earn",
       "remedies": "My Remedies",
       "remedy": "Remedy",
+      "remedyBooking": "Remedy Booking",
+      "remedyBookings": "Remedy Bookings",
       "reportRequest": "Report",
       "reportRequests": "My Astrologer Reports",
       "savedKundlis": "Saved Kundlis",
@@ -58,6 +60,7 @@ export const LABELS = {
       "profile": "My profile",
       "referral": "Refer & earn",
       "remedies": "My remedies",
+      "remedyBookings": "Remedy bookings",
       "reportRequests": "Reports from astrologers",
       "reports": "My reports",
       "savedKundlis": "Saved kundlis",
@@ -73,6 +76,7 @@ export const LABELS = {
       "profile": "Name, birth details and email",
       "referral": "Invite friends, earn wallet credit",
       "remedies": "Remedies from astrologers",
+      "remedyBookings": "Remedies booked on Google Meet",
       "reportRequests": "Reports written for you by astrologers",
       "reports": "Detailed reports you purchased",
       "savedKundlis": "Charts you generated",
@@ -614,7 +618,8 @@ export const LABELS = {
     "kundli": "Free Kundli",
     "kundliMatching": "Kundli Matching",
     "live": "Live Now",
-    "panchang": "Panchang"
+    "panchang": "Panchang",
+    "remedyStore": "Remedies"
   },
   "remedies": {
     "status": {

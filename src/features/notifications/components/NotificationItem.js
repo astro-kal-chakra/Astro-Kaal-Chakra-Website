@@ -23,7 +23,7 @@ export function NotificationItem({ notification: n, onOpen, compact = false }) {
   const locale = SITE_LOCALE;
   const { icon: Icon, tone } = NOTIFICATION_ICONS[n.type] || NOTIFICATION_ICONS.daily_horoscope;
   // Remedy notifications open that remedy (when the server sends no link of its own)
-  const href = n.href || (n.data?.remedyId ? routes.remedy(n.data.remedyId) : n.data?.reportRequestId ? routes.reportRequest(n.data.reportRequestId) : null);
+  const href = n.href || (n.data?.bookingId && n.data?.action === "remedy_booking" ? routes.remedyBooking(n.data.bookingId) : n.data?.remedyId ? routes.remedy(n.data.remedyId) : n.data?.reportRequestId ? routes.reportRequest(n.data.reportRequestId) : null);
 
   const content = (
     <>

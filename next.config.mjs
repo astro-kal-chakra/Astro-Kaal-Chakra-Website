@@ -65,6 +65,11 @@ const nextConfig = {
       ...Object.entries(legal).flatMap(([slug, sources]) => sources.map((source) => ({ source, destination: `/legal/${slug}`, permanent: true }))),
       // /legal on its own has no page: open the privacy policy
       { source: "/legal", destination: "/legal/privacy-policy", permanent: false },
+      // Remedy Store: the user app shares /remedy-store/<slug>; the website pages live at /remedies/<slug>
+      { source: "/remedy-store", destination: "/remedies", permanent: false },
+      { source: "/remedy-store/:slug", destination: "/remedies/:slug", permanent: false },
+      { source: "/:lang(en|hi)/remedy-store", destination: "/remedies", permanent: false },
+      { source: "/:lang(en|hi)/remedy-store/:slug", destination: "/remedies/:slug", permanent: false },
     ];
   },
 };

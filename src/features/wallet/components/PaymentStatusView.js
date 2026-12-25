@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Skeleton";
 import { useOrderStatus } from "../hooks/useOrderStatus";
 import { useInflightOrder } from "../lib/inflight";
+import { ContinueBookingLink } from "@/features/remedy-store/components/ContinueBookingLink";
 import { label as t } from "@/lib/labels";
 import { SITE_LOCALE } from "@/config/locale";
 
@@ -75,6 +76,8 @@ export function PaymentStatusView({ orderId }) {
           </div>
         </dl>
         <OrderRef orderId={orderId} />
+        {/* Recharge started from a remedy booking: back to it */}
+        <ContinueBookingLink className="mt-6 w-full sm:w-auto" />
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <ButtonLink href={routes.astrologers} variant="gold" size="lg">
             Talk to an astrologer

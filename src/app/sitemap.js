@@ -4,6 +4,7 @@ import { HOROSCOPE_PERIODS, ZODIAC_SIGNS } from "@/constants/zodiac";
 import { astrologerService } from "@/lib/api/services/astrologer.service";
 import { contentService } from "@/lib/api/services/content.service";
 import { reportService } from "@/lib/api/services/report.service";
+import { remedyStoreService } from "@/lib/api/services/remedyStore.service";
 import { LEGAL_PAGES } from "@/features/legal/content";
 
 // Built on each request so new astrologers and blog posts appear right away. (With `revalidate`, Vercel kept
@@ -29,11 +30,13 @@ function entry(path, { changeFrequency = "weekly", priority = 0.5, lastModified 
 }
 
 export default async function sitemap() {
-  const [astrologers, posts, reports] = await Promise.all([
+  const [astrologers, posts, reports, remedies] = await Promise.all([
     // a failed request leaves that group out instead of breaking the whole sitemap
     astrologerService.listSlugs().catch(() => []),
     contentService.listPostSlugs().catch(() => []),
     reportService.listSlugs().catch(() => []),
+    // Remedy Store: empty (left out) while it is switched off
+    remedyStoreService.listSlugs().catch(() => []),
   ]);
 
   return [
@@ -50,6 +53,7 @@ export default async function sitemap() {
     ...astrologers.flatMap((a) => entry(routes.astrologer(a.slug), { changeFrequency: "daily", priority: 0.8, lastModified: a.updatedAt })),
     ...posts.flatMap((p) => entry(routes.blogPost(p.slug), { priority: 0.6, lastModified: p.updatedAt })),
     ...reports.flatMap((slug) => entry(routes.report(slug), { priority: 0.6 })),
+    ...(remedies.length ? [...entry(routes.remedyStore, { priority: 0.7 }), ...remedies.flatMap((slug) => entry(routes.remedyDetail(slug), { priority: 0.6 }))] : []),
     ...Object.keys(LEGAL_PAGES).flatMap((slug) => entry(routes.legal(slug), { changeFrequency: "yearly", priority: 0.2 })),
   ];
 }

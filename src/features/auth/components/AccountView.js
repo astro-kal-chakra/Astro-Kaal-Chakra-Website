@@ -10,6 +10,7 @@ import { useAccountResource } from "@/features/account/hooks/useAccountResource"
 import { accountNavFor } from "@/features/account/lib/nav";
 import { useRemediesEnabled } from "@/features/remedies/hooks/useRemedyConfig";
 import { useReportRequestsEnabled } from "@/features/report-requests/hooks/useReportRequestConfig";
+import { useRemedyStoreEnabled } from "@/features/remedy-store/hooks/useRemedyStoreConfig";
 import { userService } from "@/lib/api/services/user.service";
 import { formatCompact, formatCurrency, maskPhone } from "@/lib/utils/format";
 import { useToast } from "@/providers/ToastProvider";
@@ -70,7 +71,8 @@ export function AccountView() {
   const { toast } = useToast();
   const remedies = useRemediesEnabled();
   const reportRequests = useReportRequestsEnabled();
-  const MENU = accountNavFor({ remedies, reportRequests }).filter((item) => item.key !== "dashboard");
+  const remedyStore = useRemedyStoreEnabled();
+  const MENU = accountNavFor({ remedies, reportRequests, remedyStore }).filter((item) => item.key !== "dashboard");
   const router = useRouter();
   const [confirm, setConfirm] = useState(null); // null | "single" | "all"
   const [busy, setBusy] = useState(false);

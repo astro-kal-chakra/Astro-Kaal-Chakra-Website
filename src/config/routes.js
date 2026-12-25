@@ -31,6 +31,12 @@ export const routes = {
   reports: "/reports",
   report: (slug) => `/reports/${slug}`,
   live: "/live",
+  // Remedy Store (book a remedy with an astrologer on a Google Meet video call). /remedies/[slug] is the remedy page.
+  remedyStore: "/remedies",
+  remedyCategory: (slug) => `/remedies/category/${slug}`,
+  remedyAll: "/remedies/all",
+  remedyDetail: (slug) => `/remedies/${slug}`,
+  remedyBook: (slug) => `/remedies/${slug}/book`,
   liveRoom: (id) => `/live/${id}`,
 
   // Auth
@@ -50,6 +56,8 @@ export const routes = {
   myReports: "/account/reports",
   myRemedies: "/account/remedies",
   remedy: (id) => `/account/remedies/${id}`,
+  myRemedyBookings: "/account/remedy-bookings",
+  remedyBooking: (id) => `/account/remedy-bookings/${id}`, // the backend's notifications carry { bookingId, action: "remedy_booking" }
   myReportRequests: "/account/report-requests",
   reportRequest: (id) => `/account/report-requests/${id}`, // the backend's notification links use this path
   referral: "/account/referral",

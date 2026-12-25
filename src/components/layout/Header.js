@@ -7,6 +7,7 @@ import { routes } from "@/config/routes";
 import { useAuth } from "@/features/auth/context/AuthProvider";
 import { LanguageToggle } from "@/features/translate/components/LanguageToggle";
 import { NotificationBell } from "@/features/notifications/components/NotificationBell";
+import { useRemedyStoreEnabled } from "@/features/remedy-store/hooks/useRemedyStoreConfig";
 import { cn } from "@/lib/utils/cn";
 import { formatCurrency } from "@/lib/utils/format";
 import { ButtonLink } from "@/components/ui/Button";
@@ -25,6 +26,8 @@ const NAV = [
   { href: routes.kundliMatching, key: "nav.kundliMatching", wideOnly: true },
   { href: routes.panchang, key: "nav.panchang", wideOnly: true },
   { href: routes.live, key: "nav.live" },
+  // Shown only while the dashboard has remedy bookings on
+  { href: routes.remedyStore, key: "nav.remedyStore", feature: "remedyStore" },
   { href: routes.blog, key: "nav.blog" },
 ];
 
@@ -93,6 +96,8 @@ export function Header() {
   // Menu is "open for a given path", so navigating auto-closes it without an effect.
   const [openOn, setOpenOn] = useState(null);
   const rowRef = useNameFit();
+  const remedyStore = useRemedyStoreEnabled();
+  const nav = NAV.filter((item) => !item.feature || (item.feature === "remedyStore" && remedyStore));
   const open = openOn === pathname;
   const setOpen = (fn) => setOpenOn(fn(open) ? pathname : null);
 
@@ -110,7 +115,7 @@ export function Header() {
         <Logo priority wordmarkClassName={isAuthenticated ? "hidden min-[480px]:inline sm:hidden md:inline" : "hidden min-[480px]:inline"} />
         {/* Live-site spacing from 2xl (1536px, where the container widens); slightly tighter below so the full name fits (e.g. logged in + Hindi labels) */}
         <nav className="ml-2 hidden items-center gap-1 xl:flex 2xl:ml-6" aria-label="Main">
-          {NAV.map((item) => (
+          {nav.map((item) => (
             <LocaleLink
               key={item.href}
               href={item.href}
@@ -144,7 +149,7 @@ export function Header() {
       {open && (
         <nav className="border-t border-line bg-surface xl:hidden" aria-label="Mobile">
           <div className="container-page flex flex-col py-3">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <LocaleLink key={item.href} href={item.href} className="rounded-lg px-2 py-3 font-medium hover:bg-surface-muted">
                 {t(item.key)}
               </LocaleLink>
