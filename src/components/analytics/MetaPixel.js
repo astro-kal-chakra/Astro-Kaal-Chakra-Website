@@ -9,23 +9,23 @@ import { siteConfig } from "@/config/site";
  * Meta (Facebook) Pixel: the base code from Events Manager, loaded after the page becomes interactive.
  * The base code sends one PageView on the first load. Page changes in the app don't reload the page, so
  * each later route change sends its own PageView. Production builds only, so local testing doesn't add
- * fake visits to the ad reports.
+ * fake visits to the ad reports. With several pixel IDs, each `track` call reports to all of them.
  */
 export function MetaPixel() {
-  const id = siteConfig.metaPixelId;
+  const ids = siteConfig.metaPixelIds;
   const pathname = usePathname();
   const first = useRef(true);
 
   useEffect(() => {
-    if (!id) return;
+    if (!ids.length) return;
     if (first.current) {
       first.current = false; // the base code already tracked this first page view
       return;
     }
     window.fbq?.("track", "PageView");
-  }, [id, pathname]);
+  }, [ids, pathname]);
 
-  if (!id || process.env.NODE_ENV !== "production") return null;
+  if (!ids.length || process.env.NODE_ENV !== "production") return null;
 
   return (
     <>
@@ -38,12 +38,14 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '${id}');
+${ids.map((id) => `fbq('init', '${id}');`).join("\n")}
 fbq('track', 'PageView');`}
       </Script>
       <noscript>
-        {/* eslint-disable-next-line @next/next/no-img-element -- tracking pixel for visitors without JavaScript */}
-        <img height="1" width="1" style={{ display: "none" }} alt="" src={`https://www.facebook.com/tr?id=${id}&ev=PageView&noscript=1`} />
+        {ids.map((id) => (
+          // eslint-disable-next-line @next/next/no-img-element -- tracking pixel for visitors without JavaScript
+          <img key={id} height="1" width="1" style={{ display: "none" }} alt="" src={`https://www.facebook.com/tr?id=${id}&ev=PageView&noscript=1`} />
+        ))}
       </noscript>
     </>
   );

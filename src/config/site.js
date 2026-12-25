@@ -44,8 +44,14 @@ export const siteConfig = {
   ],
   url: siteUrl,
   supportEmail: "support@astrokaalchakra.com",
-  /** Meta (Facebook) Pixel for ad tracking; NEXT_PUBLIC_META_PIXEL_ID overrides it, an empty value turns it off. */
-  metaPixelId: process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "1155402417184882",
+  /**
+   * Meta (Facebook) Pixels for ad tracking; every event goes to all of them. NEXT_PUBLIC_META_PIXEL_ID
+   * (comma-separated) overrides the list, an empty value turns tracking off.
+   */
+  metaPixelIds: ( process.env.NEXT_PUBLIC_META_PIXEL_ID ?? "1155402417184882,1053427463704674" )
+    .split( "," )
+    .map( ( id ) => id.trim() )
+    .filter( Boolean ),
   /** Customer contact shown in the footer. */
   contact: {
     email: "support@astrokaalchakra.com",
