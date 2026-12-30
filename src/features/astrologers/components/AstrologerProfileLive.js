@@ -8,6 +8,7 @@ import { StatusBadge } from "./StatusBadge";
 import { OfferBadge } from "./OfferBadge";
 import { label as t } from "@/lib/labels";
 
+
 /**
  * Live status + action buttons on the profile page. Warns the user when the
  * astrologer goes offline or busy while they're looking at the profile.
